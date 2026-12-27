@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#B5501C">
+<title>স্ক্যাম SMS যাচাই | Offline Bangla Scam SMS Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FBF5EC;
+    --card: #FFFFFF;
+    --ink: #3A2A1F;
+    --muted: #7A6656;
+    --line: #EADBC8;
+    --accent: #B5501C;
+    --accent-dark: #8F3D12;
+    --accent-soft: #FCE9D9;
+    --scam: #B3261E;
+    --scam-soft: #FDECEA;
+    --safe: #2E7D32;
+    --safe-soft: #E8F5E9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans Bengali", "Hind Siliguri", "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 40px; }
+
+  header { text-align: center; margin-bottom: 18px; }
+  .logo {
+    width: 54px; height: 54px; border-radius: 16px; margin: 0 auto 10px;
+    background: var(--accent); color: #fff; display: grid; place-items: center;
+    font-size: 26px; font-weight: 700; box-shadow: 0 4px 12px rgba(181, 80, 28, 0.25);
+  }
+  h1 { font-size: 1.55rem; margin: 0; line-height: 1.35; }
+  .sub-en { font-size: 0.95rem; color: var(--muted); margin-top: 2px; }
+  .tagline { font-size: 0.92rem; color: var(--muted); margin-top: 8px; }
+
+  .status-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 14px 0 18px; }
+  .pill {
+    font-size: 0.82rem; padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  }
+  .pill.ok { border-color: #BFDDC1; background: var(--safe-soft); color: var(--safe); }
+  .pill.warn { border-color: #F2C9A8; background: var(--accent-soft); color: var(--accent-dark); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(58, 42, 31, 0.05);
+  }
+  label.title { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea {
+    width: 100%; min-height: 130px; resize: vertical; padding: 12px 14px;
+    font: inherit; font-size: 1.02rem; color: var(--ink); line-height: 1.7;
+    border: 1.5px solid var(--line); border-radius: 12px; background: #FFFCF8;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  .examples { margin-top: 12px; }
+  .examples .hint { font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font: inherit; font-size: 0.85rem; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: #FFF8F1; color: var(--ink);
+  }
+  .chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  button.primary, button.secondary {
+    font: inherit; font-weight: 600; font-size: 1rem; border-radius: 12px; padding: 10px 18px; cursor: pointer;
+  }
+  button.primary { flex: 1; background: var(--accent); color: #fff; border: none; }
+  button.primary:hover { background: var(--accent-dark); }
+  button.primary:disabled { background: #D9B9A3; cursor: not-allowed; }
+  button.secondary { background: var(--card); color: var(--ink); border: 1.5px solid var(--line); }
+  button.secondary:hover { border-color: var(--accent); }
+
+  .progress { height: 8px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; margin-top: 10px; }
+  .progress > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s; }
+  .loading-text { font-size: 0.85rem; color: var(--muted); margin-top: 6px; text-align: center; }
+
+  #result { display: none; }
+  .verdict { display: flex; align-items: center; gap: 14px; }
+  .badge {
+    width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff;
+  }
+  .verdict h2 { margin: 0; font-size: 1.35rem; line-height: 1.35; }
+  .verdict .en { font-size: 0.9rem; color: var(--muted); }
+  .scam .badge { background: var(--scam); }
+  .scam h2 { color: var(--scam); }
+  .safe .badge { background: var(--safe); }
+  .safe h2 { color: var(--safe); }
+  #result.scam { background: var(--scam-soft); border-color: #F3C3BE; }
+  #result.safe { background: var(--safe-soft); border-color: #BFDDC1; }
+
+  .meter { margin-top: 14px; }
+  .meter-label { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); }
+  .bar { height: 10px; border-radius: 99px; background: rgba(0, 0, 0, 0.07); overflow: hidden; margin-top: 4px; }
+  .bar > div { height: 100%; border-radius: 99px; }
+  .scam .bar > div { background: var(--scam); }
+  .safe .bar > div { background: var(--safe); }
+
+  .advice { margin-top: 12px; font-size: 0.93rem; }
+  .meta { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+  details { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+  details code { display: block; white-space: pre-wrap; word-break: break-word; background: rgba(255,255,255,0.7);
+    padding: 8px 10px; border-radius: 8px; margin-top: 6px; color: var(--ink); font-family: inherit; }
+
+  .bench h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .bench p { margin: 0 0 12px; font-size: 0.9rem; color: var(--muted); }
+  .bench-out { margin-top: 10px; font-size: 0.95rem; }
+  .bench-out b { color: var(--accent-dark); }
+
+  footer { text-align: center; font-size: 0.82rem; color: var(--muted); margin-top: 24px; line-height: 1.6; }
+  footer .note { margin-top: 8px; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">!</div>
+    <h1>স্ক্যাম SMS যাচাই</h1>
+    <div class="sub-en">Offline Bangla Scam SMS Detector</div>
+    <div class="tagline">মেসেজটি আপনার ফোনের ভেতরেই যাচাই হয়। কোনো লেখা কোথাও পাঠানো হয় না।</div>
+  </header>
+
+  <div class="status-row">
+    <span id="modelPill" class="pill warn">মডেল লোড হচ্ছে…</span>
+    <span id="netPill" class="pill">নেটওয়ার্ক যাচাই হচ্ছে…</span>
+  </div>
+
+  <div class="card">
+    <label class="title" for="msg">মেসেজটি এখানে লিখুন বা পেস্ট করুন <span style="font-weight:400;color:var(--muted)">/ Paste the SMS here</span></label>
+    <textarea id="msg" placeholder="যেমন: আপনার বিকাশ অ্যাকাউন্ট বন্ধ হয়ে যাবে, এখনই PIN দিন…&#10;Bangla, English বা Banglish, যেকোনোটাই চলবে।"></textarea>
+
+    <div class="examples">
+      <div class="hint">উদাহরণ দেখতে চাপুন / Try an example</div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="checkBtn" disabled>যাচাই করুন / Check</button>
+      <button class="secondary" id="clearBtn">মুছুন</button>
+    </div>
+
+    <div id="loadBox">
+      <div class="progress"><div id="loadBar"></div></div>
+      <div class="loading-text" id="loadText">প্রথমবার মডেল ডাউনলোড হচ্ছে (প্রায় ৫৫ MB)। এরপর ইন্টারনেট ছাড়াই চলবে।</div>
+    </div>
+  </div>
+
+  <div class="card" id="result">
+    <div class="verdict">
+      <div class="badge" id="badge"></div>
+      <div>
+        <h2 id="verdictBn"></h2>
+        <div class="en" id="verdictEn"></div>
+      </div>
+    </div>
+    <div class="meter">
+      <div class="meter-label"><span>স্ক্যাম হওয়ার সম্ভাবনা / Scam probability</span><span id="probText"></span></div>
+      <div class="bar"><div id="probBar"></div></div>
+    </div>
+    <div class="advice" id="advice"></div>
+    <div class="meta" id="meta"></div>
+    <details>
+      <summary>মডেল যে লেখাটি দেখেছে / Text after cleaning</summary>
+      <code id="cleaned"></code>
+    </details>
+  </div>
+
+  <div class="card bench">
+    <h3>ফোনে গতি মাপুন / Speed test</h3>
+    <p>৫০টি নমুনা মেসেজ একটি একটি করে চালিয়ে প্রতি মেসেজে গড়ে কত সময় লাগে তা দেখায়।</p>
+    <button class="secondary" id="benchBtn" disabled>গতি মাপুন / Run speed test</button>
+    <div class="bench-out" id="benchOut"></div>
+  </div>
+
+  <footer>
+    CSC 4233 Natural Language Processing · American International University-Bangladesh<br>
+    মডেল: ৪-লেয়ার BanglaBERT student, knowledge distillation + INT8 (প্রায় ৫৪ MB)
+    <div class="note">এটি একটি গবেষণা প্রোটোটাইপ। ফলাফল ভুল হতে পারে, তাই সন্দেহজনক মেসেজে নিজেও সতর্ক থাকুন।</div>
+  </footer>
+</div>
+
+<script type="module">
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3";
+
+// Load the model from this site's own folder, never from the internet
+env.allowRemoteModels = false;
+env.allowLocalModels = true;
+env.localModelPath = "./models/";
+
+const $ = (id) => document.getElementById(id);
+let classifier = null;
+
+// Same cleaning as in training: Bangla digits to English, mask URLs and phone numbers
+const BN_DIGITS = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
+const URL_RE = /(https?:\/\/\S+|www\.\S+|\b[\w-]+\.(?:com|net|org|ly|xyz|info|bd|club|co|me|io|link)(?:\/\S*)?)/gi;
+const PHONE_RE = /(\+?88)?0?1[3-9]\d{2}[\s-]?\d{6}\b|\+?880[\s\d-]{6,}/g;
+function clean(text) {
+  let t = String(text).replace(/[০-৯]/g, (d) => BN_DIGITS[d]);
+  t = t.replace(URL_RE, " [URL] ");
+  t = t.replace(PHONE_RE, " [PHONE] ");
+  return t.replace(/\s+/g, " ").trim().normalize("NFKC");
+}
+
+const EXAMPLES = [
+  ["বিকাশ PIN", "আপনার বিকাশ অ্যাকাউন্ট বন্ধ হয়ে যাবে। এখনই PIN দিয়ে ভেরিফাই করুন: http://bkash-verify.xyz"],
+  ["লটারি", "অভিনন্দন! আপনি ৫০,০০০ টাকা জিতেছেন, ফি পাঠাতে কল করুন ০১৭১১২২৩৩৪৪"],
+  ["Banglish", "Apnar Nagad account block hobe. Ekhoni OTP pathan 01811223344 number e"],
+  ["English", "Your bank card is blocked. Verify your details now at www.secure-update.info"],
+  ["পরিবার", "আম্মু, আমি ক্লাস শেষে বাসায় আসছি।"],
+  ["অফার", "আজই ২৫টাকায় ৫জিবি (সোশ্যাল প্যাক) ৩দিন নিতে ডায়াল *121*825#"],
+];
+for (const [label, text] of EXAMPLES) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = label;
+  b.onclick = () => { $("msg").value = text; $("msg").focus(); };
+  $("chips").appendChild(b);
+}
+
+function updateNet() {
+  const p = $("netPill");
+  if (navigator.onLine) { p.textContent = "অনলাইন"; p.className = "pill"; }
+  else { p.textContent = "অফলাইন: ইন্টারনেট নেই"; p.className = "pill ok"; }
+}
+window.addEventListener("online", updateNet);
+window.addEventListener("offline", updateNet);
+updateNet();
+
+async function scamScore(text) {
+  const out = await classifier(text, { top_k: 2 });
+  const s = out.find((o) => o.label === "SCAM");
+  return s ? s.score : 1 - out.find((o) => o.label === "NOT_SCAM").score;
+}
+
+async function loadModel() {
+  const files = {};
+  try {
+    classifier = await pipeline("text-classification", "scam-detector", {
+      dtype: "q8",
+      device: "wasm",
+      progress_callback: (p) => {
+        if (p.status === "progress" && p.total) {
+          files[p.file] = [p.loaded, p.total];
+          const loaded = Object.values(files).reduce((a, f) => a + f[0], 0);
+          const total = Object.values(files).reduce((a, f) => a + f[1], 0);
+          $("loadBar").style.width = (100 * loaded / total).toFixed(0) + "%";
+        }
+      },
+    });
+    await scamScore("পরীক্ষা");                       // warm-up run
+    $("loadBox").style.display = "none";
+    $("modelPill").textContent = "মডেল প্রস্তুত · অফলাইনেও চলবে";
+    $("modelPill").className = "pill ok";
+    $("checkBtn").disabled = false;
+    $("benchBtn").disabled = false;
+  } catch (err) {
+    console.error(err);
+    $("modelPill").textContent = "মডেল লোড হয়নি";
+    $("loadText").textContent = "মডেল লোড করা যায়নি: " + err.message;
+  }
+}
+
+$("checkBtn").onclick = async () => {
+  const raw = $("msg").value.trim();
+  if (!raw) { $("msg").focus(); return; }
+  $("checkBtn").disabled = true;
+  const text = clean(raw);
+  const t0 = performance.now();
+  const p = await scamScore(text);
+  const ms = performance.now() - t0;
+  const isScam = p >= 0.5;
+
+  const card = $("result");
+  card.className = "card " + (isScam ? "scam" : "safe");
+  card.style.display = "block";
+  $("badge").textContent = isScam ? "!" : "✓";
+  $("verdictBn").textContent = isScam ? "সম্ভাব্য স্ক্যাম মেসেজ" : "স্ক্যাম মনে হচ্ছে না";
+  $("verdictEn").textContent = isScam ? "Likely a scam message" : "Does not look like a scam";
+  $("probText").textContent = (p * 100).toFixed(1) + "%";
+  $("probBar").style.width = (p * 100).toFixed(1) + "%";
+  $("advice").textContent = isScam
+    ? "কাউকে PIN, OTP বা পাসওয়ার্ড দেবেন না, আর অচেনা লিংকে চাপবেন না। সন্দেহ হলে সরাসরি প্রতিষ্ঠানের অফিসিয়াল নম্বরে যোগাযোগ করুন।"
+    : "তবুও অপরিচিত নম্বর থেকে টাকা বা তথ্য চাইলে সাবধান থাকুন।";
+  $("meta").textContent = `ফোনেই যাচাই হয়েছে · সময় লেগেছে ${ms.toFixed(0)} ms`;
+  $("cleaned").textContent = text;
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("checkBtn").disabled = false;
+};
+
+$("clearBtn").onclick = () => { $("msg").value = ""; $("result").style.display = "none"; $("msg").focus(); };
+
+$("benchBtn").onclick = async () => {
+  $("benchBtn").disabled = true;
+  const msgs = await (await fetch("./bench.json")).json();
+  for (const m of msgs.slice(0, 5)) await scamScore(clean(m));       // warm-up
+  const times = [];
+  for (let i = 0; i < msgs.length; i++) {
+    const t0 = performance.now();
+    await scamScore(clean(msgs[i]));
+    times.push(performance.now() - t0);
+    $("benchOut").textContent = `চলছে… ${i + 1}/${msgs.length}`;
+  }
+  times.sort((a, b) => a - b);
+  const median = (times[24] + times[25]) / 2;
+  const mean = times.reduce((a, b) => a + b, 0) / times.length;
+  $("benchOut").innerHTML =
+    `মাঝামাঝি (median): <b>${median.toFixed(1)} ms</b> প্রতি মেসেজ · গড়: ${mean.toFixed(1)} ms · ${(1000 / mean).toFixed(1)} মেসেজ/সেকেন্ড` +
+    `<br><span style="font-size:0.82rem;color:var(--muted)">${navigator.userAgent}</span>`;
+  $("benchBtn").disabled = false;
+};
+
+// Keep the page, library and model for offline use
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("service worker:", e));
+}
+
+loadModel();
+</script>
+</body>
+</html>
