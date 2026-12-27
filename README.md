@@ -2,7 +2,17 @@
 
 How small can a Bangla scam SMS detector get while still working offline on a low-cost device, and how well does it hold up on scam types it has not seen?
 
-This repository contains the code, data splits and results for our CSC 4233 (Natural Language Processing) final project at American International University-Bangladesh (AIUB).
+This repository contains the code, data splits, results and a live web demo for our CSC 4233 (Natural Language Processing) final project at American International University-Bangladesh (AIUB).
+
+## Live demo
+
+**[afnan-sultan-trino.github.io/NLP_Scam_Detector_Project](https://afnan-sultan-trino.github.io/NLP_Scam_Detector_Project/)**
+
+Paste any SMS in Bangla, English or Banglish and the page tells you whether it looks like a scam. The model runs inside your browser, so no message ever leaves your phone. The first visit downloads the model (about 55 MB). After that, reload the page once and it keeps working in airplane mode.
+
+![The detector running offline on a Poco M2 in airplane mode](results/fig_phone_demo.png)
+
+Tested on a Poco M2 (6 GB RAM, Android 11) in Chrome with airplane mode on. The median time per message was 234.9 ms on the phone and 74.8 ms in Chrome on a laptop.
 
 ## Team
 
@@ -21,7 +31,7 @@ We study three questions.
 
 1. **RQ1:** How much can a Bangla Transformer be compressed (distillation and INT8 quantization) before its accuracy drops?
 2. **RQ2:** How well do the models generalize to other datasets and to new scam types?
-3. **RQ3:** How large and how fast are the models on an ordinary laptop CPU with a single thread?
+3. **RQ3:** How large and how fast are the models on a single CPU thread, and can the compressed model run offline on a low-cost phone?
 
 ## Datasets
 
@@ -67,6 +77,22 @@ Macro-F1 on each test set. Size is the saved model weights. Latency is the media
 
 ![Model size against macro-F1](results/size_vs_f1.png)
 
+### Phone model (ONNX)
+
+For the web demo the distilled student was exported to ONNX and quantized with ONNX Runtime, this time including the embedding table. The version for the phone was chosen on the validation set.
+
+| ONNX version | Size (MB) | Latency, Colab CPU (ms) | BTTC test | BangalaBarta test | Financial Scams (all) |
+|---|---|---|---|---|---|
+| FP32 | 215.8 | 29.92 | 0.9484 | 0.9431 | 0.6196 |
+| INT8, linear layers only | 129.1 | 15.43 | 0.9496 | 0.9213 | 0.6135 |
+| **INT8, linear + embeddings (used in the demo)** | 54.2 | 14.50 | 0.9498 | 0.9334 | 0.6279 |
+
+| Where | How | Median per message |
+|---|---|---|
+| Laptop (i5-1145G7) | PyTorch INT8, 1 thread | 12.35 ms |
+| Laptop | Chrome, ONNX INT8 in the browser | 74.8 ms |
+| Poco M2, airplane mode | Chrome, ONNX INT8 in the browser | 234.9 ms |
+
 ## Repository structure
 
 ```
@@ -81,19 +107,26 @@ NLP_Scam_Detector_Project/
 │   ├── 02_banglabert_teacher.ipynb   BanglaBERT fine-tuning (teacher, C2)
 │   ├── 03_student_distill_quantize.ipynb   primary model, A1 and A2
 │   ├── 04_xlmr_comparison.ipynb      XLM-R base (C1)
-│   └── 05_error_analysis.ipynb       error analysis
+│   ├── 05_error_analysis.ipynb       error analysis
+│   └── 06_onnx_export.ipynb          ONNX export and INT8 for the phone
 ├── Scripts/
 │   └── latency_laptop.py             single-thread CPU latency on a laptop
+├── docs/                             the live web demo (GitHub Pages)
+│   ├── index.html
+│   ├── sw.js                         keeps the page and model for offline use
+│   ├── bench.json                    50 messages for the speed test
+│   └── models/scam-detector/         ONNX model and tokenizer
 └── results/
     ├── results_all_models.csv
     ├── results_latency_laptop.csv
-    └── size_vs_f1.png
+    ├── size_vs_f1.png
+    └── fig_phone_demo.png
 ```
 
 ## How to run
 
-1. Open the notebooks in Google Colab in order (01 to 05). Notebooks 02 to 05 need a T4 GPU (Runtime → Change runtime type).
-2. Notebooks 02 and 03 save the trained models to Google Drive under `NLP_Scam_Project/`. Notebook 05 and the latency script load them from there.
+1. Open the notebooks in Google Colab in order (01 to 06). Notebooks 02 to 05 need a T4 GPU (Runtime → Change runtime type). Notebook 06 runs on a CPU.
+2. Notebooks 02 and 03 save the trained models to Google Drive under `NLP_Scam_Project/`. Notebooks 05 and 06 and the latency script load them from there. Notebook 06 writes the ONNX model to `NLP_Scam_Project/onnx_student/`.
 3. For the laptop latency test, download `banglabert_teacher`, `student_kd` and `student_no_kd` from Drive into a `models/` folder next to `Scripts/latency_laptop.py`, then run:
 
 ```
@@ -102,10 +135,12 @@ pip install https://github.com/csebuetnlp/normalizer/archive/refs/heads/main.zip
 python latency_laptop.py
 ```
 
+4. For the web demo, copy `config.json`, `tokenizer.json`, `tokenizer_config.json` and `onnx/model_quantized.onnx` from `onnx_student/` into `docs/models/scam-detector/` and turn on GitHub Pages for the `docs` folder.
+
 ## Limitations
 
 - Every result comes from one training run, so run-to-run variation is not reported.
 - The Financial Scams set is small (101 messages in Bangla script) and some of its labels look questionable. Small differences on it should not be over-read.
 - In BTTC, SPAM does not always mean scam. Some messages labelled SPAM are ordinary advertisements or notices.
-- Only the Linear layers are quantized to INT8. The embedding layer stays in FP32 and makes up most of the 129 MB.
-- The models have not yet been tested on an Android phone.
+- The phone test used one device and one browser. The ONNX model's accuracy was measured with ONNX Runtime on Colab, not on the phone itself.
+- This is a research prototype. It can be wrong, so stay careful with any suspicious message.
