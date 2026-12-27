@@ -1,0 +1,6 @@
+model,device,size_MB,median_ms,msgs_per_s
+Baseline TF-IDF + LR,"Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | 1 thread",5.9,1.07,830.9
+BanglaBERT teacher (FP32),"Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | 1 thread",442.5,89.88,9.0
+Primary: student KD + INT8,"Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | 1 thread",129.0,12.35,68.7
+A1: student no-KD + INT8,"Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | 1 thread",129.0,12.02,69.6
+"A2: student KD, FP32","Intel64 Family 6 Model 140 Stepping 1, GenuineIntel | 1 thread",215.7,30.85,26.3
