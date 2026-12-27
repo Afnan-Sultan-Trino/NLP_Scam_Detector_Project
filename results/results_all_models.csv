@@ -1,0 +1,7 @@
+model,size_MB,laptop_ms,F1_BTTC,F1_BangalaBarta,F1_FinScam_all
+TF-IDF + LR (baseline),5.9,1.07,0.9473,0.9397,0.6029
+XLM-R base (C1),1112.2,,0.9483,0.9187,0.6544
+BanglaBERT teacher (C2),442.5,89.88,0.9491,0.9546,0.6918
+Primary: student KD + INT8,129.0,12.35,0.9505,0.9452,0.6489
+A1: student no-KD + INT8,129.0,12.02,0.9506,0.9323,0.5604
+"A2: student KD, FP32",215.7,30.85,0.9484,0.9431,0.6196
