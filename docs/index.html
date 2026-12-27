@@ -22,6 +22,8 @@
     --scam-soft: #FDECEA;
     --safe: #2E7D32;
     --safe-soft: #E8F5E9;
+    --unsure: #9A6200;
+    --unsure-soft: #FFF4DC;
   }
   * { box-sizing: border-box; }
   body {
@@ -101,6 +103,10 @@
   .safe h2 { color: var(--safe); }
   #result.scam { background: var(--scam-soft); border-color: #F3C3BE; }
   #result.safe { background: var(--safe-soft); border-color: #BFDDC1; }
+  .unsure .badge { background: var(--unsure); }
+  .unsure h2 { color: var(--unsure); }
+  #result.unsure { background: var(--unsure-soft); border-color: #F0D49A; }
+  .unsure .bar > div { background: var(--unsure); }
 
   .meter { margin-top: 14px; }
   .meter-label { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); }
@@ -215,6 +221,23 @@ function clean(text) {
   return t.replace(/\s+/g, " ").trim().normalize("NFKC");
 }
 
+// Three zones instead of one cut at 0.5. The model and its scores do not change.
+const SAFE_BELOW = 0.40;
+const SCAM_FROM = 0.75;
+const MIN_WORDS = 3;
+
+// Official domains. A link counts as official only if its host is the domain itself or ends with "." + domain,
+// so grameenphone.com.xyz.net or grameenphone-bd.com do not pass.
+const OFFICIAL = ["gov.bd", "mil.bd", "ac.bd", "edu.bd", "bb.org.bd",
+  "grameenphone.com", "mygp.li", "banglalink.net", "mybl.digital", "robi.com.bd", "airtel.com.bd", "teletalk.com.bd",
+  "bkash.com", "nagad.com.bd", "dutchbanglabank.com", "sonalibank.com.bd", "bracbank.com", "ific.com.bd", "ebl.com.bd", "citybankplc.com"];
+function linkHosts(text) {
+  const t = String(text).replace(/[০-৯]/g, (d) => BN_DIGITS[d]);
+  const HOST_RE = /(?:https?:\/\/)?((?:[\w-]+\.)+[a-z]{2,})(?![\w-])/gi;
+  return [...t.matchAll(HOST_RE)].map((m) => m[1].toLowerCase().replace(/^www\./, ""));
+}
+const isOfficial = (h) => OFFICIAL.some((d) => h === d || h.endsWith("." + d));
+
 const EXAMPLES = [
   ["বিকাশ PIN", "আপনার বিকাশ অ্যাকাউন্ট বন্ধ হয়ে যাবে। এখনই PIN দিয়ে ভেরিফাই করুন: http://bkash-verify.xyz"],
   ["লটারি", "অভিনন্দন! আপনি ৫০,০০০ টাকা জিতেছেন, ফি পাঠাতে কল করুন ০১৭১১২২৩৩৪৪"],
@@ -281,19 +304,40 @@ $("checkBtn").onclick = async () => {
   const t0 = performance.now();
   const p = await scamScore(text);
   const ms = performance.now() - t0;
-  const isScam = p >= 0.5;
+  const hosts = linkHosts(raw);
+  const allOfficial = hosts.length > 0 && hosts.every(isOfficial);
+  const nWords = text.split(" ").filter((w) => /[\p{L}]/u.test(w) && !w.startsWith("[")).length;
+
+  let zone = p >= SCAM_FROM ? "scam" : p < SAFE_BELOW ? "safe" : "unsure";
+  let advice;
+  if (nWords < MIN_WORDS) {
+    zone = "unsure";
+    advice = "যাচাই করার মতো যথেষ্ট লেখা নেই। পুরো মেসেজটি পেস্ট করুন।";
+  } else if (zone !== "safe" && allOfficial) {
+    zone = "unsure";
+    advice = "লিংকটি অফিসিয়াল ওয়েবসাইটের। তবুও টাকা, PIN বা OTP চাইলে সাবধান থাকুন, আর নিজে অফিসিয়াল নম্বরে ফোন করে যাচাই করুন।";
+  } else if (zone === "scam") {
+    advice = "কাউকে PIN, OTP বা পাসওয়ার্ড দেবেন না, আর অচেনা লিংকে চাপবেন না। সন্দেহ হলে সরাসরি প্রতিষ্ঠানের অফিসিয়াল নম্বরে যোগাযোগ করুন।";
+  } else if (zone === "unsure") {
+    advice = "মডেল নিশ্চিত না। টাকা, PIN বা OTP চাইলে কিছু করার আগে প্রতিষ্ঠানের অফিসিয়াল নম্বরে যাচাই করুন।";
+  } else {
+    advice = "তবুও অপরিচিত নম্বর থেকে টাকা বা তথ্য চাইলে সাবধান থাকুন।";
+  }
+  const VERDICT = {
+    scam:   ["!", "সম্ভাব্য স্ক্যাম মেসেজ", "Likely a scam message"],
+    unsure: ["?", "নিশ্চিত না, সাবধান থাকুন", "Not sure, be careful"],
+    safe:   ["✓", "স্ক্যাম মনে হচ্ছে না", "Does not look like a scam"],
+  }[zone];
 
   const card = $("result");
-  card.className = "card " + (isScam ? "scam" : "safe");
+  card.className = "card " + zone;
   card.style.display = "block";
-  $("badge").textContent = isScam ? "!" : "✓";
-  $("verdictBn").textContent = isScam ? "সম্ভাব্য স্ক্যাম মেসেজ" : "স্ক্যাম মনে হচ্ছে না";
-  $("verdictEn").textContent = isScam ? "Likely a scam message" : "Does not look like a scam";
+  $("badge").textContent = VERDICT[0];
+  $("verdictBn").textContent = VERDICT[1];
+  $("verdictEn").textContent = VERDICT[2];
   $("probText").textContent = (p * 100).toFixed(1) + "%";
   $("probBar").style.width = (p * 100).toFixed(1) + "%";
-  $("advice").textContent = isScam
-    ? "কাউকে PIN, OTP বা পাসওয়ার্ড দেবেন না, আর অচেনা লিংকে চাপবেন না। সন্দেহ হলে সরাসরি প্রতিষ্ঠানের অফিসিয়াল নম্বরে যোগাযোগ করুন।"
-    : "তবুও অপরিচিত নম্বর থেকে টাকা বা তথ্য চাইলে সাবধান থাকুন।";
+  $("advice").textContent = advice;
   $("meta").textContent = `ফোনেই যাচাই হয়েছে · সময় লেগেছে ${ms.toFixed(0)} ms`;
   $("cleaned").textContent = text;
   card.scrollIntoView({ behavior: "smooth", block: "nearest" });
