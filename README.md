@@ -72,8 +72,9 @@ Macro-F1 on each test set. Size is the saved model weights. Latency is the media
 ```
 NLP_Scam_Detector_Project/
 ├── README.md
-├── data/
-│   └── raw/                          original datasets
+├── BTTC.csv                                     original dataset
+├── BangalaBarta bangla_spam_sms smishing.csv    original dataset
+├── Financial scams detection dataset.csv        original dataset
 ├── data_processed/                   frozen splits used by every model
 ├── notebooks/
 │   ├── 01_data_and_baseline.ipynb    cleaning, splits, TF-IDF + LR baseline
@@ -81,20 +82,19 @@ NLP_Scam_Detector_Project/
 │   ├── 03_student_distill_quantize.ipynb   primary model, A1 and A2
 │   ├── 04_xlmr_comparison.ipynb      XLM-R base (C1)
 │   └── 05_error_analysis.ipynb       error analysis
-├── scripts/
+├── Scripts/
 │   └── latency_laptop.py             single-thread CPU latency on a laptop
 └── results/
     ├── results_all_models.csv
     ├── results_latency_laptop.csv
-    └── figures/
-        └── size_vs_f1.png
+    └── size_vs_f1.png
 ```
 
 ## How to run
 
 1. Open the notebooks in Google Colab in order (01 to 05). Notebooks 02 to 05 need a T4 GPU (Runtime → Change runtime type).
 2. Notebooks 02 and 03 save the trained models to Google Drive under `NLP_Scam_Project/`. Notebook 05 and the latency script load them from there.
-3. For the laptop latency test, download `banglabert_teacher`, `student_kd` and `student_no_kd` from Drive into a `models/` folder next to `scripts/latency_laptop.py`, then run:
+3. For the laptop latency test, download `banglabert_teacher`, `student_kd` and `student_no_kd` from Drive into a `models/` folder next to `Scripts/latency_laptop.py`, then run:
 
 ```
 pip install "torch<2.10" transformers scikit-learn pandas joblib
