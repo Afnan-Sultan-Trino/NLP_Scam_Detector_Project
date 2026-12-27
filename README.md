@@ -65,7 +65,7 @@ Macro-F1 on each test set. Size is the saved model weights. Latency is the media
 
 \* XLM-R latency was measured on the Google Colab CPU, not on the laptop.
 
-![Model size against macro-F1](results/figures/size_vs_f1.png)
+![Model size against macro-F1](results/size_vs_f1.png)
 
 ## Repository structure
 
